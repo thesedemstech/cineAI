@@ -1,0 +1,1568 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineAI - AI Video Generation Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        neon: {
+                            cyan: '#00f5ff',
+                            purple: '#bf00ff',
+                            pink: '#ff00aa',
+                            blue: '#0066ff'
+                        },
+                        dark: {
+                            900: '#0a0a0f',
+                            800: '#12121a',
+                            700: '#1a1a25',
+                            600: '#252535'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0a0f;
+            color: #fff;
+            overflow-x: hidden;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #1a1a25;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #00f5ff;
+            border-radius: 3px;
+        }
+        
+        .neon-glow {
+            box-shadow: 0 0 20px rgba(0, 245, 255, 0.3),
+                        0 0 40px rgba(0, 245, 255, 0.1);
+        }
+        
+        .neon-text {
+            text-shadow: 0 0 10px rgba(0, 245, 255, 0.5),
+                         0 0 20px rgba(0, 245, 255, 0.3);
+        }
+        
+        .neon-border {
+            border: 1px solid rgba(0, 245, 255, 0.3);
+        }
+        
+        .glass {
+            background: rgba(18, 18, 26, 0.8);
+            backdrop-filter: blur(10px);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #00f5ff, #0066ff);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 245, 255, 0.3);
+        }
+        
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+        
+        .tool-card {
+            background: linear-gradient(135deg, rgba(26, 26, 37, 0.9), rgba(37, 37, 53, 0.9));
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .tool-card:hover {
+            border-color: rgba(0, 245, 255, 0.5);
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 245, 255, 0.15);
+        }
+        
+        .timeline-clip {
+            background: linear-gradient(135deg, #00f5ff, #0066ff);
+            border-radius: 8px;
+            cursor: grab;
+            transition: all 0.2s ease;
+        }
+        
+        .timeline-clip:hover {
+            filter: brightness(1.2);
+        }
+        
+        .timeline-clip.dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+        
+        .progress-bar {
+            background: linear-gradient(90deg, #00f5ff, #bf00ff, #ff00aa);
+            animation: progress 2s ease-in-out infinite;
+        }
+        
+        @keyframes progress {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes scaleIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        .animate-slide-in {
+            animation: slideIn 0.5s ease forwards;
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease forwards;
+        }
+        
+        .animate-scale-in {
+            animation: scaleIn 0.5s ease forwards;
+        }
+        
+        .animate-pulse-slow {
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+        }
+        
+        .video-preview {
+            background: linear-gradient(135deg, #1a1a25, #0a0a0f);
+            border: 2px solid rgba(0, 245, 255, 0.2);
+        }
+        
+        .waveform-bar {
+            background: linear-gradient(180deg, #00f5ff, #0066ff);
+            animation: waveform 0.5s ease-in-out infinite alternate;
+        }
+        
+        @keyframes waveform {
+            from { height: 20%; }
+            to { height: 100%; }
+        }
+        
+        .tab-active {
+            background: rgba(0, 245, 255, 0.1);
+            border-bottom: 2px solid #00f5ff;
+            color: #00f5ff;
+        }
+        
+        input[type="range"] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        
+        input[type="range"]::-webkit-slider-track {
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            background: #00f5ff;
+            border-radius: 50%;
+            cursor: pointer;
+            margin-top: -5px;
+            box-shadow: 0 0 10px rgba(0, 245, 255, 0.5);
+        }
+        
+        .drag-over {
+            border-color: #00f5ff !important;
+            background: rgba(0, 245, 255, 0.05) !important;
+        }
+        
+        .selection-ring {
+            box-shadow: 0 0 0 3px #00f5ff;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Splash Screen -->
+    <div id="splashScreen" class="fixed inset-0 z-50 bg-dark-900 flex items-center justify-center">
+        <div class="text-center animate-scale-in">
+            <div class="mb-8">
+                <svg class="w-24 h-24 mx-auto animate-float" viewBox="0 0 100 100" fill="none">
+                    <circle cx="50" cy="50" r="45" stroke="url(#grad1)" stroke-width="2" fill="none"/>
+                    <polygon points="40,30 40,70 75,50" fill="url(#grad2)"/>
+                    <defs>
+                        <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#00f5ff"/>
+                            <stop offset="100%" style="stop-color:#bf00ff"/>
+                        </linearGradient>
+                        <linearGradient id="grad2" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#00f5ff"/>
+                            <stop offset="100%" style="stop-color:#0066ff"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+            <h1 class="text-5xl font-bold mb-4">
+                <span class="text-white">Cine</span><span class="text-neon-cyan neon-text">AI</span>
+            </h1>
+            <p class="text-gray-400 text-lg mb-8">AI-Powered Video Creation Studio</p>
+            <div class="w-64 h-1 bg-dark-700 rounded-full mx-auto overflow-hidden">
+                <div id="loadProgress" class="h-full bg-gradient-to-r from-neon-cyan to-neon-purple progress-bar" style="width: 0%"></div>
+            </div>
+            <p id="loadText" class="text-gray-500 text-sm mt-4">Initializing AI models...</p>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="mainApp" class="hidden min-h-screen">
+        <!-- Header -->
+        <header class="glass fixed top-0 left-0 right-0 z-40 border-b border-white/5">
+            <div class="flex items-center justify-between px-4 lg:px-6 h-16">
+                <div class="flex items-center gap-3">
+                    <svg class="w-8 h-8" viewBox="0 0 100 100" fill="none">
+                        <circle cx="50" cy="50" r="45" stroke="url(#headerGrad)" stroke-width="2" fill="none"/>
+                        <polygon points="40,30 40,70 75,50" fill="url(#headerGrad2)"/>
+                        <defs>
+                            <linearGradient id="headerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#00f5ff"/>
+                                <stop offset="100%" style="stop-color:#bf00ff"/>
+                            </linearGradient>
+                            <linearGradient id="headerGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#00f5ff"/>
+                                <stop offset="100%" style="stop-color:#0066ff"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    <span class="text-xl font-bold hidden sm:block">Cine<span class="text-neon-cyan">AI</span></span>
+                </div>
+                
+                <nav class="hidden md:flex items-center gap-1">
+                    <button onclick="switchTab('create')" id="nav-create" class="px-4 py-2 rounded-lg text-sm font-medium tab-active">Create</button>
+                    <button onclick="switchTab('edit')" id="nav-edit" class="px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white transition">Edit</button>
+                    <button onclick="switchTab('effects')" id="nav-effects" class="px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white transition">Effects</button>
+                    <button onclick="switchTab('export')" id="nav-export" class="px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white transition">Export</button>
+                </nav>
+                
+                <div class="flex items-center gap-3">
+                    <button class="btn-secondary px-4 py-2 rounded-lg text-sm hidden sm:block">
+                        <span class="flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            Projects
+                        </span>
+                    </button>
+                    <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-lg hover:bg-white/10 transition">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Mobile Menu -->
+        <div id="mobileMenu" class="hidden fixed top-16 left-0 right-0 z-30 glass border-b border-white/5">
+            <nav class="p-4 flex flex-col gap-2">
+                <button onclick="switchTab('create');toggleMobileMenu()" class="px-4 py-3 rounded-lg text-sm font-medium text-left tab-active">Create</button>
+                <button onclick="switchTab('edit');toggleMobileMenu()" class="px-4 py-3 rounded-lg text-sm font-medium text-gray-400 text-left">Edit</button>
+                <button onclick="switchTab('effects');toggleMobileMenu()" class="px-4 py-3 rounded-lg text-sm font-medium text-gray-400 text-left">Effects</button>
+                <button onclick="switchTab('export');toggleMobileMenu()" class="px-4 py-3 rounded-lg text-sm font-medium text-gray-400 text-left">Export</button>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <main class="pt-16 pb-32 min-h-screen">
+            <!-- Create Tab -->
+            <section id="tab-create" class="tab-content animate-fade-in">
+                <div class="max-w-7xl mx-auto px-4 py-8">
+                    <div class="mb-8">
+                        <h2 class="text-3xl font-bold mb-2">Create <span class="text-neon-cyan">New Video</span></h2>
+                        <p class="text-gray-400">Transform your ideas into stunning videos with AI</p>
+                    </div>
+
+                    <!-- Tool Selection Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                        <button onclick="selectTool('text2video')" id="tool-text2video" class="tool-card p-6 rounded-xl text-left ring-2 ring-neon-cyan">
+                            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-cyan/20 to-neon-blue/20 flex items-center justify-center mb-4">
+                                <svg class="w-6 h-6 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                </svg>
+                            </div>
+                            <h3 class="font-semibold mb-1">Text to Video</h3>
+                            <p class="text-sm text-gray-400">Generate videos from text prompts</p>
+                        </button>
+
+                        <button onclick="selectTool('img2video')" id="tool-img2video" class="tool-card p-6 rounded-xl text-left">
+                            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-purple/20 to-neon-pink/20 flex items-center justify-center mb-4">
+                                <svg class="w-6 h-6 text-neon-purple" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                </svg>
+                            </div>
+                            <h3 class="font-semibold mb-1">Image to Video</h3>
+                            <p class="text-sm text-gray-400">Animate your static images</p>
+                        </button>
+
+                        <button onclick="selectTool('script')" id="tool-script" class="tool-card p-6 rounded-xl text-left">
+                            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-blue/20 to-neon-cyan/20 flex items-center justify-center mb-4">
+                                <svg class="w-6 h-6 text-neon-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                </svg>
+                            </div>
+                            <h3 class="font-semibold mb-1">Script Writer</h3>
+                            <p class="text-sm text-gray-400">Create scenes from scripts</p>
+                        </button>
+
+                        <button onclick="selectTool('voice')" id="tool-voice" class="tool-card p-6 rounded-xl text-left">
+                            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-pink/20 to-neon-purple/20 flex items-center justify-center mb-4">
+                                <svg class="w-6 h-6 text-neon-pink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+                                </svg>
+                            </div>
+                            <h3 class="font-semibold mb-1">Voice Clone</h3>
+                            <p class="text-sm text-gray-400">Generate realistic voiceovers</p>
+                        </button>
+                    </div>
+
+                    <!-- Input Area -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Left Panel - Input -->
+                        <div class="space-y-4">
+                            <div class="tool-card rounded-xl p-6">
+                                <div id="textInputSection">
+                                    <label class="block text-sm font-medium text-gray-300 mb-2">Describe your video</label>
+                                    <textarea id="promptInput" rows="4" class="w-full bg-dark-900 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-neon-cyan transition resize-none" placeholder="A cinematic shot of a futuristic city at sunset, neon lights reflecting on wet streets..."></textarea>
+                                    <div class="flex items-center justify-between mt-4">
+                                        <div class="flex gap-2">
+                                            <button class="btn-secondary px-3 py-1.5 rounded-lg text-xs flex items-center gap-1">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                                </svg>
+                                                Enhance
+                                            </button>
+                                            <button class="btn-secondary px-3 py-1.5 rounded-lg text-xs flex items-center gap-1">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                                </svg>
+                                                Random
+                                            </button>
+                                        </div>
+                                        <span class="text-xs text-gray-500"><span id="charCount">0</span>/500</span>
+                                    </div>
+                                </div>
+
+                                <div id="imgUploadSection" class="hidden">
+                                    <label class="block text-sm font-medium text-gray-300 mb-2">Upload an image</label>
+                                    <div id="dropZone" class="border-2 border-dashed border-white/20 rounded-xl p-8 text-center hover:border-neon-cyan transition cursor-pointer">
+                                        <svg class="w-12 h-12 mx-auto text-gray-500 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                        </svg>
+                                        <p class="text-gray-400 mb-2">Drag & drop an image or click to browse</p>
+                                        <p class="text-xs text-gray-500">Supports PNG, JPG, WebP (max 10MB)</p>
+                                    </div>
+                                    <input type="file" id="fileInput" class="hidden" accept="image/*">
+                                    <img id="previewImage" class="hidden mt-4 rounded-xl w-full object-cover max-h-48" alt="Preview">
+                                </div>
+
+                                <div id="scriptSection" class="hidden">
+                                    <label class="block text-sm font-medium text-gray-300 mb-2">Enter your script</label>
+                                    <textarea id="scriptInput" rows="6" class="w-full bg-dark-900 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-neon-cyan transition resize-none text-sm font-mono" placeholder="Scene 1: A wide establishing shot of a mountain landscape at dawn.
+Scene 2: Close-up of a hiker looking at the sunrise.
+Scene 3: Drone shot following the hiker along a trail."></textarea>
+                                </div>
+
+                                <div id="voiceSection" class="hidden">
+                                    <label class="block text-sm font-medium text-gray-300 mb-2">Voice Settings</label>
+                                    <div class="space-y-4 mt-4">
+                                        <div>
+                                            <label class="text-xs text-gray-400 mb-1 block">Voice Type</label>
+                                            <select class="w-full bg-dark-900 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-neon-cyan">
+                                                <option>Professional Male</option>
+                                                <option>Professional Female</option>
+                                                <option>Narrator</option>
+                                                <option>Conversational</option>
+                                                <option>Dramatic</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="text-xs text-gray-400 mb-1 block">Speed: <span id="speedVal">1.0</span>x</label>
+                                            <input type="range" id="speedRange" class="w-full" min="0.5" max="2" step="0.1" value="1">
+                                        </div>
+                                        <div>
+                                            <label class="text-xs text-gray-400 mb-1 block">Text to speak</label>
+                                            <textarea id="voiceText" rows="3" class="w-full bg-dark-900 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-neon-cyan transition resize-none text-sm" placeholder="Enter text for voice generation..."></textarea>
+                                        </div>
+                                        <button onclick="previewVoice()" class="btn-secondary w-full py-2 rounded-lg text-sm flex items-center justify-center gap-2">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                            </svg>
+                                            Preview Voice
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Settings Panel -->
+                            <div class="tool-card rounded-xl p-6">
+                                <h3 class="font-semibold mb-4 flex items-center gap-2">
+                                    <svg class="w-5 h-5 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    </svg>
+                                    Generation Settings
+                                </h3>
+                                <div class="space-y-4">
+                                    <div>
+                                        <label class="text-xs text-gray-400 mb-1 block">Duration</label>
+                                        <select id="durationSelect" class="w-full bg-dark-900 border border-white/10 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-neon-cyan">
+                                            <option value="5">5 seconds</option>
+                                            <option value="10" selected>10 seconds</option>
+                                            <option value="15">15 seconds</option>
+                                            <option value="30">30 seconds</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="text-xs text-gray-400 mb-1 block">Resolution</label>
+                                        <div class="grid grid-cols-3 gap-2">
+                                            <button onclick="selectResolution(this, '720p')" class="px-3 py-2 rounded-lg bg-dark-900 border border-white/10 text-sm hover:border-neon-cyan transition">720p</button>
+                                            <button onclick="selectResolution(this, '1080p')" class="px-3 py-2 rounded-lg bg-dark-900 border border-neon-cyan text-sm">1080p</button>
+                                            <button onclick="selectResolution(this, '4k')" class="px-3 py-2 rounded-lg bg-dark-900 border border-white/10 text-sm hover:border-neon-cyan transition">4K</button>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="text-xs text-gray-400 mb-1 block">Aspect Ratio</label>
+                                        <div class="grid grid-cols-4 gap-2">
+                                            <button onclick="selectAspect(this, '16:9')" class="px-3 py-2 rounded-lg bg-dark-900 border border-neon-cyan text-sm text-center">
+                                                <div class="w-6 h-4 border-2 border-current mx-auto rounded"></div>
+                                            </button>
+                                            <button onclick="selectAspect(this, '9:16')" class="px-3 py-2 rounded-lg bg-dark-900 border border-white/10 text-sm text-center hover:border-neon-cyan transition">
+                                                <div class="w-4 h-6 border-2 border-current mx-auto rounded"></div>
+                                            </button>
+                                            <button onclick="selectAspect(this, '1:1')" class="px-3 py-2 rounded-lg bg-dark-900 border border-white/10 text-sm text-center hover:border-neon-cyan transition">
+                                                <div class="w-5 h-5 border-2 border-current mx-auto rounded"></div>
+                                            </button>
+                                            <button onclick="selectAspect(this, '4:3')" class="px-3 py-2 rounded-lg bg-dark-900 border border-white/10 text-sm text-center hover:border-neon-cyan transition">
+                                                <div class="w-6 h-5 border-2 border-current mx-auto rounded"></div>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="text-xs text-gray-400 mb-1 block">Style</label>
+                                        <div class="flex flex-wrap gap-2">
+                                            <button onclick="toggleStyle(this)" class="px-3 py-1.5 rounded-full bg-dark-900 border border-white/10 text-xs hover:border-neon-cyan transition">Cinematic</button>
+                                            <button onclick="toggleStyle(this)" class="px-3 py-1.5 rounded-full bg-neon-cyan/20 border border-neon-cyan text-xs">Realistic</button>
+                                            <button onclick="toggleStyle(this)" class="px-3 py-1.5 rounded-full bg-dark-900 border border-white/10 text-xs hover:border-neon-cyan transition">Animated</button>
+                                            <button onclick="toggleStyle(this)" class="px-3 py-1.5 rounded-full bg-dark-900 border border-white/10 text-xs hover:border-neon-cyan transition">Artistic</button>
+                                            <button onclick="toggleStyle(this)" class="px-3 py-1.5 rounded-full bg-dark-900 border border-white/10 text-xs hover:border-neon-cyan transition">Sci-Fi</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Panel - Preview -->
+                        <div class="space-y-4">
+                            <div class="tool-card rounded-xl p-6">
+                                <h3 class="font-semibold mb-4 flex items-center gap-2">
+                                    <svg class="w-5 h-5 text-neon-purple" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                    </svg>
+                                    Preview
+                                </h3>
+                                <div id="videoPreview" class="video-preview aspect-video rounded-xl flex items-center justify-center overflow-hidden relative">
+                                    <div id="previewPlaceholder" class="text-center">
+                                        <svg class="w-16 h-16 mx-auto text-gray-600 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                        </svg>
+                                        <p class="text-gray-500 text-sm">Video preview will appear here</p>
+                                    </div>
+                                    <video id="previewVideo" class="hidden w-full h-full object-cover" controls></video>
+                                    <div id="processingOverlay" class="hidden absolute inset-0 bg-black/80 flex flex-col items-center justify-center">
+                                        <div class="w-16 h-16 rounded-full border-4 border-neon-cyan border-t-transparent animate-spin mb-4"></div>
+                                        <p class="text-white font-medium">Generating video...</p>
+                                        <p id="processStatus" class="text-gray-400 text-sm mt-1">Analyzing prompt...</p>
+                                        <div class="w-48 h-1 bg-dark-700 rounded-full mt-4 overflow-hidden">
+                                            <div id="processProgress" class="h-full bg-gradient-to-r from-neon-cyan to-neon-purple transition-all duration-300" style="width: 0%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Playback Controls -->
+                                <div id="playbackControls" class="hidden mt-4">
+                                    <div class="flex items-center gap-3 mb-3">
+                                        <button onclick="togglePlay()" id="playBtn" class="w-10 h-10 rounded-full bg-neon-cyan flex items-center justify-center text-dark-900">
+                                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                                <path d="M8 5v14l11-7z"/>
+                                            </svg>
+                                        </button>
+                                        <div class="flex-1">
+                                            <input type="range" id="seekBar" class="w-full" min="0" max="100" value="0">
+                                        </div>
+                                        <span class="text-xs text-gray-400 w-12 text-right">0:00/0:10</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Generate Button -->
+                            <button onclick="generateVideo()" id="generateBtn" class="w-full btn-primary py-4 rounded-xl font-semibold text-lg flex items-center justify-center gap-3">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                </svg>
+                                Generate Video
+                            </button>
+
+                            <!-- Quick Actions -->
+                            <div class="grid grid-cols-3 gap-3">
+                                <button onclick="showNotification('Template applied!')" class="tool-card py-3 px-4 rounded-xl text-center">
+                                    <svg class="w-5 h-5 mx-auto mb-1 text-neon-purple" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/>
+                                    </svg>
+                                    <span class="text-xs text-gray-400">Templates</span>
+                                </button>
+                                <button onclick="showNotification('AI suggestions loaded!')" class="tool-card py-3 px-4 rounded-xl text-center">
+                                    <svg class="w-5 h-5 mx-auto mb-1 text-neon-pink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                                    </svg>
+                                    <span class="text-xs text-gray-400">AI Ideas</span>
+                                </button>
+                                <button onclick="showNotification('Random prompt generated!')" class="tool-card py-3 px-4 rounded-xl text-center">
+                                    <svg class="w-5 h-5 mx-auto mb-1 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                    </svg>
+                                    <span class="text-xs text-gray-400">Random</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Edit Tab -->
+            <section id="tab-edit" class="tab-content hidden">
+                <div class="max-w-7xl mx-auto px-4 py-8">
+                    <div class="mb-8">
+                        <h2 class="text-3xl font-bold mb-2">Edit <span class="text-neon-purple">Timeline</span></h2>
+                        <p class="text-gray-400">Fine-tune your video with our powerful editor</p>
+                    </div>
+
+                    <!-- Edit Tools -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+                        <button onclick="selectEditTool(this, 'trim')" class="tool-card p-4 rounded-xl text-center ring-2 ring-neon-cyan">
+                            <svg class="w-6 h-6 mx-auto mb-2 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L4.939 4.939m7.061 7.061l-2.879-2.879M12 12l2.879 2.879"/>
+                            </svg>
+                            <span class="text-sm font-medium">Smart Trim</span>
+                        </button>
+                        <button onclick="selectEditTool(this, 'removebg')" class="tool-card p-4 rounded-xl text-center">
+                            <svg class="w-6 h-6 mx-auto mb-2 text-neon-purple" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                            </svg>
+                            <span class="text-sm font-medium">Remove BG</span>
+                        </button>
+                        <button onclick="selectEditTool(this, 'subtitles')" class="tool-card p-4 rounded-xl text-center">
+                            <svg class="w-6 h-6 mx-auto mb-2 text-neon-pink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/>
+                            </svg>
+                            <span class="text-sm font-medium">Subtitles</span>
+                        </button>
+                        <button onclick="selectEditTool(this, 'crop')" class="tool-card p-4 rounded-xl text-center">
+                            <svg class="w-6 h-6 mx-auto mb-2 text-neon-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v16h16M4 12h8m4 0h4m-12 4h12"/>
+                            </svg>
+                            <span class="text-sm font-medium">Crop & Resize</span>
+                        </button>
+                    </div>
+
+                    <!-- Timeline Editor -->
+                    <div class="tool-card rounded-xl p-6 mb-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-semibold flex items-center gap-2">
+                                <svg class="w-5 h-5 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                                Timeline
+                            </h3>
+                            <div class="flex items-center gap-2">
+                                <button onclick="zoomTimeline(-1)" class="p-2 rounded-lg hover:bg-white/10 transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM13 10H7"/>
+                                    </svg>
+                                </button>
+                                <button onclick="zoomTimeline(1)" class="p-2 rounded-lg hover:bg-white/10 transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/>
+                                    </svg>
+                                </button>
+                                <button class="p-2 rounded-lg hover:bg-white/10 transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Timeline Ruler -->
+                        <div class="bg-dark-900 rounded-lg p-4 mb-2">
+                            <div class="flex items-center justify-between text-xs text-gray-500 mb-2">
+                                <span>0:00</span>
+                                <span>0:02</span>
+                                <span>0:04</span>
+                                <span>0:06</span>
+                                <span>0:08</span>
+                                <span>0:10</span>
+                            </div>
+                            <div class="h-1 bg-dark-700 rounded relative">
+                                <div class="absolute top-0 left-0 w-1/4 h-full bg-neon-cyan/30 rounded"></div>
+                                <div id="playhead" class="absolute top-0 left-0 w-0.5 h-3 bg-neon-cyan -mt-1"></div>
+                            </div>
+                        </div>
+
+                        <!-- Video Track -->
+                        <div class="bg-dark-900 rounded-lg p-4 mb-2">
+                            <div class="flex items-center gap-3 mb-2">
+                                <button class="text-gray-400 hover:text-white transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                    </svg>
+                                </button>
+                                <span class="text-xs font-medium text-gray-400">Video</span>
+                            </div>
+                            <div id="videoTrack" class="flex gap-2 min-h-[60px] border border-dashed border-white/10 rounded-lg p-2 flex-wrap">
+                                <div class="timeline-clip p-2 min-w-[120px] flex items-center gap-2" draggable="true">
+                                    <div class="w-10 h-8 bg-white/20 rounded flex items-center justify-center">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                        </svg>
+                                    </div>
+                                    <span class="text-xs font-medium">Scene 1</span>
+                                </div>
+                                <div class="timeline-clip p-2 min-w-[80px] flex items-center gap-2" draggable="true" style="background: linear-gradient(135deg, #bf00ff, #0066ff);">
+                                    <div class="w-10 h-8 bg-white/20 rounded flex items-center justify-center">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                        </svg>
+                                    </div>
+                                    <span class="text-xs font-medium">Scene 2</span>
+                                </div>
+                                <div class="timeline-clip p-2 min-w-[100px] flex items-center gap-2" draggable="true" style="background: linear-gradient(135deg, #ff00aa, #bf00ff);">
+                                    <div class="w-10 h-8 bg-white/20 rounded flex items-center justify-center">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                        </svg>
+                                    </div>
+                                    <span class="text-xs font-medium">Scene 3</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Audio Track -->
+                        <div class="bg-dark-900 rounded-lg p-4 mb-2">
+                            <div class="flex items-center gap-3 mb-2">
+                                <button class="text-gray-400 hover:text-white transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                                    </svg>
+                                </button>
+                                <span class="text-xs font-medium text-gray-400">Audio</span>
+                            </div>
+                            <div class="flex gap-2 min-h-[40px] border border-dashed border-white/10 rounded-lg p-2">
+                                <div class="bg-gradient-to-r from-neon-cyan/30 to-neon-purple/30 p-2 rounded flex items-center gap-2 flex-1">
+                                    <div class="flex items-end gap-0.5 h-6">
+                                        <div class="waveform-bar w-1 rounded" style="animation-delay: 0s;"></div>
+                                        <div class="waveform-bar w-1 rounded" style="animation-delay: 0.1s;"></div>
+                                        <div class="waveform-bar w-1 rounded" style="animation-delay: 0.2s;"></div>
+                                        <div class="waveform-bar w-1 rounded" style="animation-delay: 0.3s;"></div>
+                                        <div class="waveform-bar w-1 rounded" style="animation-delay: 0.4s;"></div>
+                                        <div class="waveform-bar w-1 rounded" style="animation-delay: 0.5s;"></div>
+                                    </div>
+                                    <span class="text-xs">Background Music</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Subtitle Track -->
+                        <div class="bg-dark-900 rounded-lg p-4">
+                            <div class="flex items-center gap-3 mb-2">
+                                <button class="text-gray-400 hover:text-white transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+                                    </svg>
+                                </button>
+                                <span class="text-xs font-medium text-gray-400">Subtitles</span>
+                            </div>
+                            <div class="flex gap-2 min-h-[40px] border border-dashed border-white/10 rounded-lg p-2">
+                                <div class="bg-neon-pink/20 px-3 py-1.5 rounded text-xs">
+                                    Welcome to the future...
+                                </div>
+                                <div class="bg-neon-pink/20 px-3 py-1.5 rounded text-xs">
+                                    Where dreams become reality.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Edit Properties Panel -->
+                    <div class="tool-card rounded-xl p-6">
+                        <h3 class="font-semibold mb-4">Properties</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="text-xs text-gray-400 mb-1 block">Trim Start</label>
+                                <input type="range" class="w-full" min="0" max="10" value="0">
+                                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                    <span>0:00</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-400 mb-1 block">Trim End</label>
+                                <input type="range" class="w-full" min="0" max="10" value="10">
+                                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                    <span>0:10</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-400 mb-1 block">Speed</label>
+                                <input type="range" class="w-full" min="0.25" max="2" step="0.25" value="1">
+                                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                    <span>1.0x</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Effects Tab -->
+            <section id="tab-effects" class="tab-content hidden">
+                <div class="max-w-7xl mx-auto px-4 py-8">
+                    <div class="mb-8">
+                        <h2 class="text-3xl font-bold mb-2">Cinematic <span class="text-neon-pink">Effects</span></h2>
+                        <p class="text-gray-400">Transform your video with one-click professional effects</p>
+                    </div>
+
+                    <!-- Effect Categories -->
+                    <div class="flex gap-3 mb-6 overflow-x-auto pb-2">
+                        <button onclick="filterEffects('all')" class="px-4 py-2 rounded-full bg-neon-cyan/20 border border-neon-cyan text-sm whitespace-nowrap">All Effects</button>
+                        <button onclick="filterEffects('color')" class="px-4 py-2 rounded-full bg-dark-700 text-sm text-gray-400 whitespace-nowrap">Color Grading</button>
+                        <button onclick="filterEffects('transition')" class="px-4 py-2 rounded-full bg-dark-700 text-sm text-gray-400 whitespace-nowrap">Transitions</button>
+                        <button onclick="filterEffects('overlay')" class="px-4 py-2 rounded-full bg-dark-700 text-sm text-gray-400 whitespace-nowrap">Overlays</button>
+                        <button onclick="filterEffects('motion')" class="px-4 py-2 rounded-full bg-dark-700 text-sm text-gray-400 whitespace-nowrap">Motion Effects</button>
+                    </div>
+
+                    <!-- Effects Grid -->
+                    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mb-8">
+                        <div onclick="applyEffect(this, 'Cinematic Warm')" class="tool-card rounded-xl overflow-hidden cursor-pointer">
+                            <div class="aspect-video bg-gradient-to-br from-orange-500/30 to-red-500/30 flex items-center justify-center relative">
+                                <svg class="w-10 h-10 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707"/>
+                                </svg>
+                                <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition">
+                                    <span class="bg-neon-cyan text-dark-900 px-2 py-1 rounded text-xs font-medium">APPLY</span>
+                                </div>
+                            </div>
+                            <div class="p-3">
+                                <p class="font-medium text-sm">Cinematic Warm</p>
+                                <p class="text-xs text-gray-400">Golden hour look</p>
+                            </div>
+                        </div>
+
+                        <div onclick="applyEffect(this, 'Neon Glow')" class="tool-card rounded-xl overflow-hidden cursor-pointer">
+                            <div class="aspect-video bg-gradient-to-br from-neon-cyan/30 to-neon-purple/30 flex items-center justify-center">
+                                <svg class="w-10 h-10 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                                </svg>
+                            </div>
+                            <div class="p-3">
+                                <p class="font-medium text-sm">Neon Glow</p>
+                                <p class="text-xs text-gray-400">Vibrant neon effect</p>
+                            </div>
+                        </div>
+
+                        <div onclick="applyEffect(this, 'Film Noir')" class="tool-card rounded-xl overflow-hidden cursor-pointer">
+                            <div class="aspect-video bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center">
+                                <svg class="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                </svg>
+                            </div>
+                            <div class="p-3">
+                                <p class="font-medium text-sm">Film Noir</p>
+                                <p class="text-xs text-gray-400">Classic black & white</p>
+                            </div>
+                        </div>
+
+                        <div onclick="applyEffect(this, 'Vintage')" class="tool-card rounded-xl overflow-hidden cursor-pointer">
+                            <div class="aspect-video bg-gradient-to-br from-amber-600/30 to-yellow-600/30 flex items-center justify-center">
+                                <svg class="w-10 h-10 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
+                            <div class="p-3">
+                                <p class="font-medium text-sm">Vintage</p>
+                                <p class="text-xs text-gray-400">Retro film look</p>
+                            </div>
+                        </div>
+
+                        <div onclick="applyEffect(this, 'Lens Flare')" class="tool-card rounded-xl overflow-hidden cursor-pointer">
+                            <div class="aspect-video bg-gradient-to-br from-white/20 to-blue-400/20 flex items-center justify-center">
+                                <svg class="w-10 h-10 text-white/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707"/>
+                                </svg>
+                            </div>
+                            <div class="p-3">
+                                <p class="font-medium text-sm">Lens Flare</p>
+                                <p class="text-xs text-gray-400">Cinematic light effect</p>
+                            </div>
+                        </div>
+
+                        <div onclick="applyEffect(this, 'Glitch')" class="tool-card rounded-xl overflow-hidden cursor-pointer">
+                            <div class="aspect-video bg-gradient-to-br from-neon-pink/30 to-neon-cyan/30 flex items-center justify-center">
+                                <svg class="w-10 h-10 text-neon-pink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                </svg>
+                            </div>
+                            <div class="p-3">
+                                <p class="font-medium text-sm">Glitch</p>
+                                <p class="text-xs text-gray-400">Digital distortion</p>
+                            </div>
+                        </div>
+
+                        <div onclick="applyEffect(this, 'Film Grain')" class="tool-card rounded-xl overflow-hidden cursor-pointer">
+                            <div class="aspect-video bg-gradient-to-br from-gray-700/30 to-gray-600/30 flex items-center justify-center">
+                                <svg class="w-10 h-10 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                </svg>
+                            </div>
+                            <div class="p-3">
+                                <p class="font-medium text-sm">Film Grain</p>
+                                <p class="text-xs text-gray-400">Analog texture</p>
+                            </div>
+                        </div>
+
+                        <div onclick="applyEffect(this, 'Vignette')" class="tool-card rounded-xl overflow-hidden cursor-pointer">
+                            <div class="aspect-video bg-gradient-to-br from-dark-900 to-dark-700 flex items-center justify-center" style="box-shadow: inset 0 0 50px rgba(0,0,0,0.8);">
+                                <svg class="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
+                            <div class="p-3">
+                                <p class="font-medium text-sm">Vignette</p>
+                                <p class="text-xs text-gray-400">Classic edge darkening</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Custom Effect Settings -->
+                    <div class="tool-card rounded-xl p-6">
+                        <h3 class="font-semibold mb-4">Adjust Effect Intensity</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <div class="flex justify-between text-sm mb-2">
+                                    <span class="text-gray-400">Brightness</span>
+                                    <span id="brightnessVal">0</span>
+                                </div>
+                                <input type="range" class="w-full" min="-100" max="100" value="0" oninput="updateSliderVal('brightnessVal', this.value)">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-sm mb-2">
+                                    <span class="text-gray-400">Contrast</span>
+                                    <span id="contrastVal">0</span>
+                                </div>
+                                <input type="range" class="w-full" min="-100" max="100" value="0" oninput="updateSliderVal('contrastVal', this.value)">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-sm mb-2">
+                                    <span class="text-gray-400">Saturation</span>
+                                    <span id="saturationVal">0</span>
+                                </div>
+                                <input type="range" class="w-full" min="-100" max="100" value="0" oninput="updateSliderVal('saturationVal', this.value)">
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-sm mb-2">
+                                    <span class="text-gray-400">Temperature</span>
+                                    <span id="tempVal">0</span>
+                                </div>
+                                <input type="range" class="w-full" min="-100" max="100" value="0" oninput="updateSliderVal('tempVal', this.value)">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Export Tab -->
+            <section id="tab-export" class="tab-content hidden">
+                <div class="max-w-4xl mx-auto px-4 py-8">
+                    <div class="mb-8">
+                        <h2 class="text-3xl font-bold mb-2">Export <span class="text-neon-blue">Video</span></h2>
+                        <p class="text-gray-400">Render and download your masterpiece</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Export Settings -->
+                        <div class="tool-card rounded-xl p-6">
+                            <h3 class="font-semibold mb-4 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                                Export Settings
+                            </h3>
+                            
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="text-sm text-gray-400 mb-2 block">Format</label>
+                                    <div class="grid grid-cols-3 gap-2">
+                                        <button onclick="selectFormat(this)" class="px-4 py-3 rounded-lg bg-dark-900 border border-neon-cyan text-sm text-center">
+                                            <p class="font-medium">MP4</p>
+                                            <p class="text-xs text-gray-400 mt-1">H.264</p>
+                                        </button>
+                                        <button onclick="selectFormat(this)" class="px-4 py-3 rounded-lg bg-dark-900 border border-white/10 text-sm text-center hover:border-neon-cyan transition">
+                                            <p class="font-medium">WebM</p>
+                                            <p class="text-xs text-gray-400 mt-1">VP9</p>
+                                        </button>
+                                        <button onclick="selectFormat(this)" class="px-4 py-3 rounded-lg bg-dark-900 border border-white/10 text-sm text-center hover:border-neon-cyan transition">
+                                            <p class="font-medium">MOV</p>
+                                            <p class="text-xs text-gray-400 mt-1">ProRes</p>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="text-sm text-gray-400 mb-2 block">Quality</label>
+                                    <div class="grid grid-cols-3 gap-2">
+                                        <button onclick="selectQuality(this, 'low')" class="px-4 py-3 rounded-lg bg-dark-900 border border-white/10 text-sm text-center hover:border-neon-cyan transition">
+                                            <p class="font-medium">Draft</p>
+                                            <p class="text-xs text-gray-400 mt-1">720p • Fast</p>
+                                        </button>
+                                        <button onclick="selectQuality(this, 'medium')" class="px-4 py-3 rounded-lg bg-dark-900 border border-neon-cyan text-sm text-center">
+                                            <p class="font-medium">Standard</p>
+                                            <p class="text-xs text-gray-400 mt-1">1080p • Balanced</p>
+                                        </button>
+                                        <button onclick="selectQuality(this, 'high')" class="px-4 py-3 rounded-lg bg-dark-900 border border-white/10 text-sm text-center hover:border-neon-cyan transition">
+                                            <p class="font-medium">Maximum</p>
+                                            <p class="text-xs text-gray-400 mt-1">4K • Slow</p>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="text-sm text-gray-400 mb-2 block">Frame Rate</label>
+                                    <div class="flex gap-2">
+                                        <button onclick="selectFps(this)" class="flex-1 px-4 py-2 rounded-lg bg-dark-900 border border-white/10 text-sm hover:border-neon-cyan transition">24 fps</button>
+                                        <button onclick="selectFps(this)" class="flex-1 px-4 py-2 rounded-lg bg-dark-900 border border-neon-cyan text-sm">30 fps</button>
+                                        <button onclick="selectFps(this)" class="flex-1 px-4 py-2 rounded-lg bg-dark-900 border border-white/10 text-sm hover:border-neon-cyan transition">60 fps</button>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center justify-between p-4 bg-dark-900 rounded-lg">
+                                    <div>
+                                        <p class="font-medium text-sm">Include Subtitles</p>
+                                        <p class="text-xs text-gray-400">Burn in or separate file</p>
+                                    </div>
+                                    <button onclick="this.classList.toggle('bg-neon-cyan');this.classList.toggle('bg-gray-600')" class="w-12 h-6 bg-gray-600 rounded-full relative transition">
+                                        <span class="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform"></span>
+                                    </button>
+                                </div>
+
+                                <div class="flex items-center justify-between p-4 bg-dark-900 rounded-lg">
+                                    <div>
+                                        <p class="font-medium text-sm">HDR Support</p>
+                                        <p class="text-xs text-gray-400">Wide color gamut</p>
+                                    </div>
+                                    <button onclick="this.classList.toggle('bg-neon-cyan');this.classList.toggle('bg-gray-600')" class="w-12 h-6 bg-gray-600 rounded-full relative transition">
+                                        <span class="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Export Preview & Actions -->
+                        <div class="space-y-4">
+                            <div class="tool-card rounded-xl p-6">
+                                <h3 class="font-semibold mb-4 flex items-center gap-2">
+                                    <svg class="w-5 h-5 text-neon-purple" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                    </svg>
+                                    Export Summary
+                                </h3>
+                                <div class="space-y-3">
+                                    <div class="flex justify-between text-sm">
+                                        <span class="text-gray-400">Duration</span>
+                                        <span>10 seconds</span>
+                                    </div>
+                                    <div class="flex justify-between text-sm">
+                                        <span class="text-gray-400">Resolution</span>
+                                        <span>1920 × 1080</span>
+                                    </div>
+                                    <div class="flex justify-between text-sm">
+                                        <span class="text-gray-400">Format</span>
+                                        <span>MP4 (H.264)</span>
+                                    </div>
+                                    <div class="flex justify-between text-sm">
+                                        <span class="text-gray-400">Est. Size</span>
+                                        <span>~25 MB</span>
+                                    </div>
+                                    <div class="flex justify-between text-sm">
+                                        <span class="text-gray-400">Est. Time</span>
+                                        <span>~2 minutes</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="exportProgress" class="hidden tool-card rounded-xl p-6">
+                                <h3 class="font-semibold mb-4 flex items-center gap-2">
+                                    <div class="w-5 h-5 border-2 border-neon-cyan border-t-transparent rounded-full animate-spin"></div>
+                                    Rendering...
+                                </h3>
+                                <div class="w-full h-2 bg-dark-900 rounded-full overflow-hidden mb-3">
+                                    <div id="renderProgress" class="h-full bg-gradient-to-r from-neon-cyan to-neon-purple transition-all duration-300" style="width: 0%"></div>
+                                </div>
+                                <p id="renderStatus" class="text-sm text-gray-400">Initializing render engine...</p>
+                            </div>
+
+                            <button onclick="startExport()" class="w-full btn-primary py-4 rounded-xl font-semibold text-lg flex items-center justify-center gap-3">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                                </svg>
+                                Export Video
+                            </button>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <button onclick="showNotification('Saved to cloud!')" class="btn-secondary py-3 rounded-xl text-sm flex items-center justify-center gap-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
+                                    </svg>
+                                    Save to Cloud
+                                </button>
+                                <button onclick="showNotification('Share link copied!')" class="btn-secondary py-3 rounded-xl text-sm flex items-center justify-center gap-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+                                    </svg>
+                                    Share Link
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Notification Toast -->
+        <div id="notification" class="fixed bottom-24 right-4 z-50 glass rounded-xl p-4 max-w-sm transform translate-x-full transition-transform duration-300 neon-border">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-neon-cyan/20 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                </div>
+                <p id="notificationText" class="text-sm">Action completed!</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Audio Context for sound effects
+        let audioCtx;
+        
+        function initAudio() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        
+        function playSound(type) {
+            if (!audioCtx) initAudio();
+            
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            switch(type) {
+                case 'click':
+                    oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.1);
+                    gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                    oscillator.start(audioCtx.currentTime);
+                    oscillator.stop(audioCtx.currentTime + 0.1);
+                    break;
+                case 'success':
+                    oscillator.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+                    oscillator.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1);
+                    oscillator.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2);
+                    gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                    oscillator.start(audioCtx.currentTime);
+                    oscillator.stop(audioCtx.currentTime + 0.3);
+                    break;
+            }
+        }
+        
+        // Splash Screen Animation
+        let loadProgress = 0;
+        const loadTexts = [
+            'Initializing AI models...',
+            'Loading video generators...',
+            'Preparing effects library...',
+            'Setting up timeline...',
+            'Ready to create!'
+        ];
+        
+        function updateLoadProgress() {
+            loadProgress += Math.random() * 15 + 5;
+            if (loadProgress >= 100) {
+                loadProgress = 100;
+                document.getElementById('loadText').textContent = 'Ready to create!';
+                setTimeout(() => {
+                    document.getElementById('splashScreen').style.opacity = '0';
+                    setTimeout(() => {
+                        document.getElementById('splashScreen').classList.add('hidden');
+                        document.getElementById('mainApp').classList.remove('hidden');
+                        document.getElementById('mainApp').classList.add('animate-fade-in');
+                    }, 300);
+                }, 500);
+            } else {
+                const textIndex = Math.min(Math.floor(loadProgress / 25), loadTexts.length - 1);
+                document.getElementById('loadText').textContent = loadTexts[textIndex];
+            }
+            document.getElementById('loadProgress').style.width = loadProgress + '%';
+            
+            if (loadProgress < 100) {
+                setTimeout(updateLoadProgress, Math.random() * 200 + 100);
+            }
+        }
+        
+        setTimeout(updateLoadProgress, 500);
+        
+        // Tab Navigation
+        function switchTab(tabName) {
+            playSound('click');
+            
+            // Update nav buttons
+            document.querySelectorAll('[id^="nav-"]').forEach(btn => {
+                btn.classList.remove('tab-active');
+                btn.classList.add('text-gray-400');
+            });
+            document.getElementById('nav-' + tabName).classList.add('tab-active');
+            document.getElementById('nav-' + tabName).classList.remove('text-gray-400');
+            
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.add('hidden');
+                tab.classList.remove('animate-fade-in');
+            });
+            const tab = document.getElementById('tab-' + tabName);
+            tab.classList.remove('hidden');
+            tab.classList.add('animate-fade-in');
+        }
+        
+        // Mobile Menu
+        function toggleMobileMenu() {
+            playSound('click');
+            const menu = document.getElementById('mobileMenu');
+            menu.classList.toggle('hidden');
+        }
+        
+        // Tool Selection
+        let selectedTool = 'text2video';
+        
+        function selectTool(tool) {
+            playSound('click');
+            selectedTool = tool;
+            
+            // Update tool cards
+            document.querySelectorAll('.tool-card').forEach(card => {
+                card.classList.remove('ring-2', 'ring-neon-cyan');
+            });
+            document.getElementById('tool-' + tool).classList.add('ring-2', 'ring-neon-cyan');
+            
+            // Show/hide sections
+            document.getElementById('textInputSection').classList.add('hidden');
+            document.getElementById('imgUploadSection').classList.add('hidden');
+            document.getElementById('scriptSection').classList.add('hidden');
+            document.getElementById('voiceSection').classList.add('hidden');
+            
+            switch(tool) {
+                case 'text2video':
+                    document.getElementById('textInputSection').classList.remove('hidden');
+                    break;
+                case 'img2video':
+                    document.getElementById('imgUploadSection').classList.remove('hidden');
+                    break;
+                case 'script':
+                    document.getElementById('scriptSection').classList.remove('hidden');
+                    break;
+                case 'voice':
+                    document.getElementById('voiceSection').classList.remove('hidden');
+                    break;
+            }
+        }
+        
+        // File Upload
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const previewImage = document.getElementById('previewImage');
+        
+        dropZone.addEventListener('click', () => fileInput.click());
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        });
+        
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('drag-over');
+        });
+        
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                showImagePreview(file);
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                showImagePreview(file);
+            }
+        });
+        
+        function showImagePreview(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                previewImage.classList.remove('hidden');
+                dropZone.classList.add('hidden');
+            };
+            reader.readAsDataURL(file);
+            playSound('click');
+        }
+        
+        // Character Count
+        document.getElementById('promptInput').addEventListener('input', (e) => {
+            document.getElementById('charCount').textContent = e.target.value.length;
+        });
+        
+        // Speed Range
+        document.getElementById('speedRange').addEventListener('input', (e) => {
+            document.getElementById('speedVal').textContent = e.target.value;
+        });
+        
+        // Resolution Selection
+        function selectResolution(btn, res) {
+            playSound('click');
+            btn.parentElement.querySelectorAll('button').forEach(b => {
+                b.classList.remove('border-neon-cyan');
+                b.classList.add('border-white/10');
+            });
+            btn.classList.remove('border-white/10');
+            btn.classList.add('border-neon-cyan');
+        }
+        
+        // Aspect Ratio Selection
+        function selectAspect(btn, ratio) {
+            playSound('click');
+            btn.parentElement.querySelectorAll('button').forEach(b => {
+                b.classList.remove('border-neon-cyan');
+                b.classList.add('border-white/10');
+            });
+            btn.classList.remove('border-white/10');
+            btn.classList.add('border-neon-cyan');
+        }
+        
+        // Style Toggle
+        function toggleStyle(btn) {
+            playSound('click');
+            btn.classList.toggle('bg-dark-900');
+            btn.classList.toggle('bg-neon-cyan/20');
+            btn.classList.toggle('border-white/10');
+            btn.classList.toggle('border-neon-cyan');
+        }
+        
+        // Generate Video
+        function generateVideo() {
+            playSound('success');
+            
+            const previewPlaceholder = document.getElementById('previewPlaceholder');
+            const processingOverlay = document.getElementById('processingOverlay');
+            const processProgress = document.getElementById('processProgress');
+            const processStatus = document.getElementById('processStatus');
+            const playbackControls = document.getElementById('playbackControls');
+            const previewVideo = document.getElementById('previewVideo');
+            
+            previewPlaceholder.classList.add('hidden');
+            processingOverlay.classList.remove('hidden');
+            
+            const statuses = [
+                'Analyzing prompt...',
+                'Generating keyframes...',
+                'Rendering frames...',
+                'Adding effects...',
+                'Finalizing video...'
+            ];
+            
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 10 + 5;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    processStatus.textContent = 'Complete!';
+                    setTimeout(() => {
+                        processingOverlay.classList.add('hidden');
+                        previewVideo.classList.remove('hidden');
+                        playbackControls.classList.remove('hidden');
+                        showNotification('Video generated successfully!');
+                        playSound('success');
+                    }, 500);
+                } else {
+                    const statusIndex = Math.min(Math.floor(progress / 25), statuses.length - 1);
+                    processStatus.textContent = statuses[statusIndex];
+                }
+                processProgress.style.width = progress + '%';
+            }, 200);
+        }
+        
+        // Preview Voice
+        function previewVoice() {
+            playSound('click');
+            showNotification('Voice preview playing...');
+        }
+        
+        // Timeline Controls
+        function zoomTimeline(direction) {
+            playSound('click');
+            showNotification(direction > 0 ? 'Zoomed in' : 'Zoomed out');
+        }
+        
+        // Edit Tool Selection
+        function selectEditTool(btn, tool) {
+            playSound('click');
+            btn.parentElement.querySelectorAll('.tool-card').forEach(card => {
+                card.classList.remove('ring-2', 'ring-neon-cyan');
+            });
+            btn.classList.add('ring-2', 'ring-neon-cyan');
+        }
+        
+        // Effects
+        function applyEffect(card, effectName) {
+            playSound('click');
+            showNotification(`"${effectName}" effect applied!`);
+        }
+        
+        function filterEffects(category) {
+            playSound('click');
+            // Update filter buttons
+            document.querySelectorAll('.flex.gap-3.mb-6 button').forEach(btn => {
+                btn.classList.remove('bg-neon-cyan/20', 'border', 'border-neon-cyan');
+                btn.classList.add('bg-dark-700', 'text-gray-400');
+            });
+            event.target.classList.remove('bg-dark-700', 'text-gray-400');
+            event.target.classList.add('bg-neon-cyan/20', 'border', 'border-neon-cyan');
+        }
+        
+        function updateSliderVal(id, value) {
+            document.getElementById(id).textContent = value;
+        }
+        
+        // Export Functions
+        function selectFormat(btn) {
+            playSound('click');
+            btn.parentElement.querySelectorAll('button').forEach(b => {
+                b.classList.remove('border-neon-cyan');
+                b.classList.add('border-white/10');
+            });
+            btn.classList.remove('border-white/10');
+            btn.classList.add('border-neon-cyan');
+        }
+        
+        function selectQuality(btn, quality) {
+            playSound('click');
+            btn.parentElement.querySelectorAll('button').forEach(b => {
+                b.classList.remove('border-neon-cyan');
+                b.classList.add('border-white/10');
+            });
+            btn.classList.remove('border-white/10');
+            btn.classList.add('border-neon-cyan');
+        }
+        
+        function selectFps(btn) {
+            playSound('click');
+            btn.parentElement.querySelectorAll('button').forEach(b => {
+                b.classList.remove('border-neon-cyan');
+                b.classList.add('border-white/10');
+            });
+            btn.classList.remove('border-white/10');
+            btn.classList.add('border-neon-cyan');
+        }
+        
+        function startExport() {
+            playSound('success');
+            
+            const exportProgress = document.getElementById('exportProgress');
+            const renderProgress = document.getElementById('renderProgress');
+            const renderStatus = document.getElementById('renderStatus');
+            
+            exportProgress.classList.remove('hidden');
+            
+            const statuses = [
+                'Initializing render engine...',
+                'Processing video frames...',
+                'Encoding audio...',
+                'Applying effects...',
+                'Finalizing export...'
+            ];
+            
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 8 + 2;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    renderStatus.textContent = 'Export complete!';
+                    setTimeout(() => {
+                        exportProgress.classList.add('hidden');
+                        renderProgress.style.width = '0%';
+                        showNotification('Video exported successfully!');
+                        playSound('success');
+                    }, 500);
+                } else {
+                    const statusIndex = Math.min(Math.floor(progress / 20), statuses.length - 1);
+                    renderStatus.textContent = statuses[statusIndex];
+                }
+                renderProgress.style.width = progress + '%';
+            }, 300);
+        }
+        
+        // Notification
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            const notificationText = document.getElementById('notificationText');
+            
+            notificationText.textContent = message;
+            notification.style.transform = 'translateX(0)';
+            
+            setTimeout(() => {
+                notification.style.transform = 'translateX(calc(100% + 16px))';
+            }, 3000);
+        }
+        
+        // Drag and Drop Timeline
+        const videoTrack = document.getElementById('videoTrack');
+        let draggedClip = null;
+        
+        videoTrack.addEventListener('dragstart', (e) => {
+            if (e.target.classList.contains('timeline-clip')) {
+                draggedClip = e.target;
+                e.target.classList.add('dragging');
+            }
+        });
+        
+        videoTrack.addEventListener('dragend', (e) => {
+            if (e.target.classList.contains('timeline-clip')) {
+                e.target.classList.remove('dragging');
+                draggedClip = null;
+            }
+        });
+        
+        videoTrack.addEventListener('dragover', (e) => {
+            e.preventDefault();
+        });
+        
+        videoTrack.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (draggedClip) {
+                const clips = [...videoTrack.querySelectorAll('.timeline-clip')];
+                const dropTarget = e.target.closest('.timeline-clip');
+                if (dropTarget && dropTarget !== draggedClip) {
+                    const draggedIndex = clips.indexOf(draggedClip);
+                    const droppedIndex = clips.indexOf(dropTarget);
+                    if (draggedIndex < droppedIndex) {
+                        videoTrack.insertBefore(draggedClip, dropTarget.nextSibling);
+                    } else {
+                        videoTrack.insertBefore(draggedClip, dropTarget);
+                    }
+                    playSound('click');
+                }
+            }
+        });
+        
+        // Random prompt generator
+        const randomPrompts = [
+            'A majestic dragon soaring through purple clouds at sunset',
+            'Underwater coral reef teeming with colorful tropical fish',
+            'Cyberpunk city street with flying cars and neon signs',
+            'Astronaut floating in space with Earth in the background',
+            'Ancient temple overgrown with vines in a misty jungle',
+            'Time-lapse of flowers blooming in a magical forest',
+            'Steampunk airship flying through golden clouds',
+            'Bioluminescent jellyfish pulsing in deep ocean darkness'
+        ];
+        
+        document.querySelector('[onclick*="Random"]').addEventListener('click', () => {
+            const prompt = randomPrompts[Math.floor(Math.random() * randomPrompts.length)];
+            document.getElementById('promptInput').value = prompt;
+            document.getElementById('charCount').textContent = prompt.length;
+        });
+    </script>
+</body>
+</html>
